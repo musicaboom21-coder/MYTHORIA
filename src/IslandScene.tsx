@@ -151,6 +151,7 @@ export default function IslandScene() {
 
     // Carga la princesa egipcia desde la carpeta pública de modelos 3D.
     let modelMixer: THREE.AnimationMixer | null = null;
+    let princessRoot: THREE.Group | null = null;
     let disposed = false;
     const gltfLoader = new GLTFLoader();
     const dracoLoader = new DRACOLoader();
@@ -176,6 +177,7 @@ export default function IslandScene() {
         }
 
         const modelRoot = new THREE.Group();
+        princessRoot = modelRoot;
         const character = gltf.scene;
         const bounds = new THREE.Box3().setFromObject(character);
         const dimensions = bounds.getSize(new THREE.Vector3());
@@ -249,6 +251,16 @@ export default function IslandScene() {
       camera.lookAt(camera.position.clone().add(currentTarget));
       island.position.y = Math.sin(frame) * 0.055;
       littleMon.position.y = 0.05 + Math.abs(Math.sin(frame * 1.8)) * 0.08;
+      // Movimiento orgánico suave de la criatura: balanceo y respiración.
+      littleMon.rotation.y = Math.sin(frame * 0.72) * 0.13;
+      littleMon.rotation.z = Math.sin(frame * 1.15) * 0.035;
+      body.scale.y = 0.86 * (1 + Math.sin(frame * 2.1) * 0.025);
+      // Movimiento de reposo de la princesa mientras se prepara su rig humano.
+      if (princessRoot) {
+        princessRoot.rotation.y = Math.sin(frame * 0.42) * 0.035;
+        princessRoot.rotation.z = Math.sin(frame * 0.68) * 0.012;
+        princessRoot.position.y = 0.08 + Math.sin(frame * 1.35) * 0.012;
+      }
       modelMixer?.update(delta);
       crystal.rotation.y += 0.008;
       clouds.position.x = Math.sin(frame * 0.18) * 0.16;
