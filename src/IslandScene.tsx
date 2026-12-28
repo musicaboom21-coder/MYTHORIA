@@ -84,7 +84,7 @@ export default function IslandScene() {
     };
     addTree(1.12, 0.7, 1.05);
     addTree(1.42, -0.15, 0.78);
-    addTree(-1.28, 0.82, 0.72);
+    addTree(-1.42, -0.82, 0.72);
     addTree(0.25, 1.35, 0.68);
 
     const crystalMaterial = new THREE.MeshStandardMaterial({
@@ -161,7 +161,7 @@ export default function IslandScene() {
         const character = gltf.scene;
         const bounds = new THREE.Box3().setFromObject(character);
         const dimensions = bounds.getSize(new THREE.Vector3());
-        const targetHeight = 1.45;
+        const targetHeight = 1.7;
         const scale = dimensions.y > 0 ? targetHeight / dimensions.y : 1;
         character.scale.setScalar(scale);
 
@@ -179,7 +179,7 @@ export default function IslandScene() {
         });
 
         modelRoot.add(character);
-        modelRoot.position.set(-0.82, 0.08, 0.55);
+        modelRoot.position.set(-1.12, 0.08, 1.0);
         island.add(modelRoot);
 
         if (gltf.animations.length > 0) {
@@ -189,7 +189,7 @@ export default function IslandScene() {
       },
       undefined,
       (error) => {
-        console.error("No se pudo cargar egyptian_princess.glb:", error);
+        console.error("No se pudo cargar egyptian_princess.glb. Comprueba la ruta y el formato GLB:", error);
       }
     );
 
