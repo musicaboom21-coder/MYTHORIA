@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 
 export default function IslandScene() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -138,6 +139,9 @@ export default function IslandScene() {
     let modelMixer: THREE.AnimationMixer | null = null;
     let disposed = false;
     const gltfLoader = new GLTFLoader();
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+    gltfLoader.setDRACOLoader(dracoLoader);
     gltfLoader.load(
       "/MYTHORIA/models/personajes/egyptian_princess.glb",
       (gltf) => {
@@ -238,6 +242,7 @@ export default function IslandScene() {
       observer.disconnect();
       modelMixer?.stopAllAction();
       renderer.dispose();
+      dracoLoader.dispose();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
