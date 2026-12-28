@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   Compass, Egg, Gem, Heart, Home, Leaf, Map, PawPrint,
-  Shield, ShoppingBag, Sparkles, Swords, Users, Zap
+  ShoppingBag, Sparkles, Swords, Users, Zap
 } from "lucide-react";
 import IslandScene from "./IslandScene";
 
