@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export default function IslandScene() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -133,6 +134,66 @@ export default function IslandScene() {
     littleMon.position.set(0.15, 0.05, 0.55);
     island.add(littleMon);
 
+    // Carga la princesa egipcia desde la carpeta pública de modelos 3D.
+    let modelMixer: THREE.AnimationMixer | null = null;
+    let modelRoot: THREE.Group | null = null;
+    let disposed = false;
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      `${import.meta.env.BASE_URL}models/personajes/egyptian_princess.glb`,
+      (gltf) => {
+        if (disposed) {
+          gltf.scene.traverse((object) => {
+            if (object instanceof THREE.Mesh) {
+              object.geometry.dispose();
+              const materials = Array.isArray(object.material) ? object.material : [object.material];
+              materials.forEach((material) => {
+                Object.values(material).forEach((value) => {
+                  if (value instanceof THREE.Texture) value.dispose();
+                });
+                material.dispose();
+              });
+            }
+          });
+          return;
+        }
+
+        modelRoot = new THREE.Group();
+        const character = gltf.scene;
+        const bounds = new THREE.Box3().setFromObject(character);
+        const dimensions = bounds.getSize(new THREE.Vector3());
+        const targetHeight = 1.45;
+        const scale = dimensions.y > 0 ? targetHeight / dimensions.y : 1;
+        character.scale.setScalar(scale);
+
+        const scaledBounds = new THREE.Box3().setFromObject(character);
+        const center = scaledBounds.getCenter(new THREE.Vector3());
+        character.position.x -= center.x;
+        character.position.z -= center.z;
+        character.position.y -= scaledBounds.min.y;
+
+        character.traverse((object) => {
+          if (object instanceof THREE.Mesh) {
+            object.castShadow = true;
+            object.receiveShadow = true;
+          }
+        });
+
+        modelRoot.add(character);
+        modelRoot.position.set(-0.82, 0.08, 0.55);
+        island.add(modelRoot);
+
+        if (gltf.animations.length > 0) {
+          modelMixer = new THREE.AnimationMixer(character);
+          modelMixer.clipAction(gltf.animations[0]).play();
+        }
+      },
+      undefined,
+      (error) => {
+        console.error("No se pudo cargar egyptian_princess.glb:", error);
+      }
+    );
+
     const clouds = new THREE.Group();
     const cloudMaterial = new THREE.MeshStandardMaterial({ color: "#edf5f1", roughness: 1 });
     for (let i = 0; i < 5; i++) {
@@ -152,16 +213,20 @@ export default function IslandScene() {
     };
     resize();
     const observer = new ResizeObserver(resize);
+
     observer.observe(mount);
 
+    const clock = new THREE.Clock();
     let frame = 0;
     let animationId = 0;
     const animate = () => {
       animationId = requestAnimationFrame(animate);
+      const delta = clock.getDelta();
       frame += 0.008;
       island.rotation.y = Math.sin(frame * 0.35) * 0.055;
       island.position.y = Math.sin(frame) * 0.055;
       littleMon.position.y = 0.05 + Math.abs(Math.sin(frame * 1.8)) * 0.08;
+      modelMixer?.update(delta);
       crystal.rotation.y += 0.008;
       clouds.position.x = Math.sin(frame * 0.18) * 0.16;
       renderer.render(scene, camera);
@@ -169,15 +234,21 @@ export default function IslandScene() {
     animate();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(animationId);
       observer.disconnect();
+      modelMixer?.stopAllAction();
       renderer.dispose();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
-          const material = object.material;
-          if (Array.isArray(material)) material.forEach((item) => item.dispose());
-          else material.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((material) => {
+            Object.values(material).forEach((value) => {
+              if (value instanceof THREE.Texture) value.dispose();
+            });
+            material.dispose();
+          });
         }
       });
       mount.removeChild(renderer.domElement);
