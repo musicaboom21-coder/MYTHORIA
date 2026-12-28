@@ -136,7 +136,6 @@ export default function IslandScene() {
 
     // Carga la princesa egipcia desde la carpeta pública de modelos 3D.
     let modelMixer: THREE.AnimationMixer | null = null;
-    let modelRoot: THREE.Group | null = null;
     let disposed = false;
     const gltfLoader = new GLTFLoader();
     gltfLoader.load(
@@ -158,7 +157,7 @@ export default function IslandScene() {
           return;
         }
 
-        modelRoot = new THREE.Group();
+        const modelRoot = new THREE.Group();
         const character = gltf.scene;
         const bounds = new THREE.Box3().setFromObject(character);
         const dimensions = bounds.getSize(new THREE.Vector3());
