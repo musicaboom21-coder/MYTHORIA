@@ -1,10 +1,24 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 
 export default function IslandScene() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const cameraGoal = useRef({ position: new THREE.Vector3(7.5, 6.2, 9.5), target: new THREE.Vector3(0, 0.5, 0) });
+  const [selectedView, setSelectedView] = useState("general");
+
+  const focusCharacter = (name: string) => {
+    const views: Record<string, { position: [number, number, number]; target: [number, number, number] }> = {
+      general: { position: [7.5, 6.2, 9.5], target: [0, 0.5, 0] },
+      criatura: { position: [1.15, 1.45, 3.15], target: [0.15, 0.55, 0.55] },
+      princesa: { position: [-0.35, 1.9, 3.55], target: [-1.12, 0.95, 1.0] }
+    };
+    const view = views[name];
+    cameraGoal.current.position.set(...view.position);
+    cameraGoal.current.target.set(...view.target);
+    setSelectedView(name);
+  };
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -227,6 +241,12 @@ export default function IslandScene() {
       const delta = clock.getDelta();
       frame += 0.008;
       island.rotation.y = Math.sin(frame * 0.35) * 0.055;
+      camera.position.lerp(cameraGoal.current.position, 0.045);
+      const currentTarget = new THREE.Vector3();
+      camera.getWorldDirection(currentTarget);
+      const desiredDirection = cameraGoal.current.target.clone().sub(camera.position).normalize();
+      currentTarget.lerp(desiredDirection, 0.08);
+      camera.lookAt(camera.position.clone().add(currentTarget));
       island.position.y = Math.sin(frame) * 0.055;
       littleMon.position.y = 0.05 + Math.abs(Math.sin(frame * 1.8)) * 0.08;
       modelMixer?.update(delta);
@@ -259,5 +279,15 @@ export default function IslandScene() {
     };
   }, []);
 
-  return <div className="island-scene" ref={mountRef} aria-label="Isla flotante de MYTHORIA en 3D" />;
+  return (
+    <div className="island-viewer">
+      <div className="character-view-controls" aria-label="Controles para acercar personajes">
+        <span>VER DE CERCA</span>
+        <button className={selectedView === "general" ? "view-button selected" : "view-button"} onClick={() => focusCharacter("general")}>Isla completa</button>
+        <button className={selectedView === "criatura" ? "view-button selected" : "view-button"} onClick={() => focusCharacter("criatura")}>Criatura naranja</button>
+        <button className={selectedView === "princesa" ? "view-button selected" : "view-button"} onClick={() => focusCharacter("princesa")}>Princesa egipcia</button>
+      </div>
+      <div className="island-scene" ref={mountRef} aria-label="Isla flotante de MYTHORIA en 3D" />
+    </div>
+  );
 }
