@@ -139,7 +139,7 @@ export default function IslandScene() {
     let disposed = false;
     const gltfLoader = new GLTFLoader();
     gltfLoader.load(
-      `${import.meta.env.BASE_URL}models/personajes/egyptian_princess.glb`,
+      "/MYTHORIA/models/personajes/egyptian_princess.glb",
       (gltf) => {
         if (disposed) {
           gltf.scene.traverse((object) => {
